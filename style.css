@@ -278,9 +278,7 @@ textarea {
   font-size: 0.82rem;
   color: #d6ceff;
   line-height: 1.3;
-}
-
-@keyframes floatCloud {
+}@keyframes floatCloud {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-7px); }
 }
@@ -558,9 +556,7 @@ textarea {
   font-weight: 700;
   background: rgba(167, 139, 250, 0.22);
   color: #e9d5ff;
-}
-
-.bmi-bar-wrap {
+}.bmi-bar-wrap {
   position: relative;
   padding-top: 18px;
   margin-bottom: 8px;
@@ -863,9 +859,7 @@ textarea {
   margin-top: 6px;
   color: #cbd5e1;
   font-size: 0.82rem;
-}
-
-/* Single Island Arena */
+}/* Single Island Arena */
 #island-detail-screen {
   padding: 0;
 }
@@ -1079,5 +1073,460 @@ textarea {
     width: 116px;
     height: 116px;
     font-size: 0.85rem;
+  }
+}
+
+/* People section */
+.people-box { text-align: left; }
+.people-box > .section-head-row { align-items: flex-start; }
+.people-subtitle { margin-top: 5px; font-size: .9rem; }
+.people-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.people-settings, .person-form { text-align: left; }
+.people-fields-list { display: flex; flex-direction: column; gap: 9px; }
+.people-field-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; }
+.people-field-row input { margin: 0; min-width: 0; }
+.people-field-row button { min-width: 38px; min-height: 40px; padding: 6px 10px; }
+.people-add-field-row { display: flex; gap: 9px; margin-top: 12px; }
+.people-add-field-row input { margin: 0; min-width: 0; }
+.people-hint { color: #b8b5de; font-size: .82rem; line-height: 1.45; margin-top: 10px; }
+.person-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.person-field { min-width: 0; }
+.person-field.full-width { grid-column: 1 / -1; }
+.person-photos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.person-photo-field { min-width: 0; }
+.person-photo-field input { font-size: .82rem; padding: 10px; }
+.person-photo-preview { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 14px; border: 1px solid rgba(184,146,255,.4); background: rgba(10,10,30,.7); display: block; margin-bottom: 8px; }
+.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 18px; }
+.person-card { min-width: 0; padding: 14px; border-radius: 18px; border: 1px solid rgba(167,139,250,.28); background: rgba(255,255,255,.055); }
+.person-card-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.person-card-photos img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; background: rgba(10,10,30,.7); }
+.person-card h3 { margin: 12px 0 8px; color: #e9d5ff; overflow-wrap: anywhere; }
+.person-card-fields { display: flex; flex-direction: column; gap: 6px; }
+.person-card-field { color: #d7d2f3; font-size: .86rem; line-height: 1.4; overflow-wrap: anywhere; }
+.person-card-field strong { color: #c4b5fd; }
+.person-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.person-card-actions button { flex: 1; }
+.people-empty { grid-column: 1 / -1; text-align: center; color: #b8b5de; padding: 24px 10px; }
+[hidden] { display: none !important; }
+
+/* Small-screen touch and overflow refinements */
+@media (max-width: 639px) {
+  .screen { padding: 66px 12px 24px; }
+  .cosmic-box { padding: 19px 14px; border-radius: 20px; }
+  .clouds-container { gap: 11px; }
+  .cloud-bubble { min-height: 142px; padding: 18px 10px; border-radius: 24px; }
+  .cloud-bubble .icon { font-size: 2.45rem; margin-bottom: 9px; }
+  .cloud-bubble h2 { font-size: 1.05rem; }
+  .cloud-bubble p { font-size: .78rem; }
+  .back-btn, .primary-btn, .secondary-btn, .danger-outline-btn, .mini-chip-btn { min-height: 44px; }
+  .top-bar { left: 12px; right: 12px; top: 10px; }
+  .people-box > .section-head-row { flex-direction: column; }
+  .people-toolbar { width: 100%; }
+  .people-toolbar button { flex: 1; }
+  .people-add-field-row { flex-direction: column; }
+  .people-field-row { grid-template-columns: minmax(0,1fr) auto auto auto; gap: 5px; }
+  .people-field-row button { min-width: 34px; padding: 5px 8px; }
+  .person-fields { grid-template-columns: 1fr; }
+  .person-field.full-width { grid-column: auto; }
+  .people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .person-card { padding: 10px; }
+  .person-card h3 { font-size: .98rem; }
+  .person-card-field { font-size: .78rem; }
+  .person-card-actions { flex-direction: column; }
+  .stats-row { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .stat-pill { padding: 10px 5px; }
+}
+@media (max-width: 360px) {
+  .clouds-container { grid-template-columns: 1fr; max-width: 280px; }
+  .people-grid { grid-template-columns: 1fr; }
+  .people-field-row { grid-template-columns: minmax(0,1fr) auto auto; }
+  .people-field-row .field-delete { grid-column: 2 / 4; justify-self: end; }
+}
+
+/* COSMIC MIND - LOGIN SCREEN */
+
+#auth-screen {
+  justify-content: center;
+  align-items: center;
+  padding: 24px 16px;
+  min-height: 100dvh;
+}
+
+.auth-box {
+  max-width: 430px;
+  padding: 34px 26px;
+  background:
+    radial-gradient(circle at top, rgba(124, 58, 237, 0.22), transparent 65%),
+    rgba(24, 18, 58, 0.92);
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  box-shadow:
+    0 0 35px rgba(108, 60, 233, 0.3),
+    inset 0 0 25px rgba(192, 132, 252, 0.05);
+}
+
+.auth-stars {
+  color: #d8b4fe;
+  font-size: 2rem;
+  letter-spacing: 12px;
+  margin-bottom: 14px;
+  text-shadow: 0 0 18px #a855f7;
+}
+
+.auth-box h2 {
+  margin-top: 30px;
+  margin-bottom: 8px;
+  font-size: 1.45rem;
+  color: #f3e8ff;
+}
+
+.auth-description {
+  color: #b8b5de;
+  margin-bottom: 24px;
+  font-size: 0.92rem;
+}
+
+#login-form {
+  text-align: left;
+}
+
+#login-form .primary-btn {
+  width: 100%;
+  margin-top: 12px;
+  box-shadow: 0 5px 20px rgba(124, 58, 237, 0.25);
+}
+
+#login-message {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .auth-box {
+    padding: 28px 19px;
+  }
+
+  .auth-box h2 {
+    font-size: 1.3rem;
+  }
+}
+/* COSMIC MIND - HOME EXTRAS */
+
+#hub-screen {
+  position: relative;
+  overflow: hidden;
+}
+
+.birthday-panel {
+  position: absolute;
+  left: 18px;
+  top: 190px;
+  width: 220px;
+  padding: 18px;
+  border: 1px solid rgba(184, 146, 255, 0.4);
+  border-radius: 20px;
+  background: rgba(24, 18, 58, 0.82);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  z-index: 3;
+}
+
+.birthday-panel h2 {
+  font-size: 1rem;
+  color: #e9d5ff;
+  margin-bottom: 12px;
+}
+
+.birthday-item {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.birthday-item:last-child {
+  border-bottom: 0;
+}
+
+.birthday-countdown {
+  color: #c4b5fd;
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+.floating-thoughts {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  min-height: 150px;
+  margin: 8px auto 18px;
+  overflow: hidden;
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.floating-thoughts h2 {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-size: 0.95rem;
+  color: #d8b4fe;
+  padding: 8px;
+}
+
+#hub-thought-bubbles {
+  position: absolute;
+  inset: 35px 0 0;
+}
+
+.today-thought-bubble {
+  position: absolute;
+  max-width: 180px;
+  padding: 10px 14px;
+  border-radius: 22px;
+  border: 1px solid rgba(255,255,255,0.45);
+  background: linear-gradient(
+    135deg,
+    rgba(192,132,252,0.45),
+    rgba(96,165,250,0.35)
+  );
+  color: white;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 18px rgba(0,0,0,0.2);
+  animation: thoughtFloat 5s ease-in-out infinite alternate;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@keyframes thoughtFloat {
+  from { transform: translateY(5px) rotate(-2deg); }
+  to { transform: translateY(-12px) rotate(2deg); }
+}
+
+@media (min-width: 1000px) {
+  #hub-screen .hero-header,
+  #hub-screen .floating-thoughts,
+  #hub-screen .clouds-container {
+    margin-left: 230px;
+    width: calc(100% - 250px);
+    max-width: 820px;
+  }
+}
+
+@media (max-width: 639px) {
+  .birthday-panel {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto 18px;
+  }
+
+  .floating-thoughts {
+    min-height: 135px;
+  }
+}
+
+/* COSMIC MIND - HOME EXTRAS */
+
+#hub-screen {
+  position: relative;
+  overflow: hidden;
+}
+
+/* PANEL URODZIN */
+.birthday-panel {
+  position: absolute;
+  left: 18px;
+  top: 190px;
+  width: 220px;
+  padding: 18px;
+  border: 1px solid rgba(184, 146, 255, 0.4);
+  border-radius: 20px;
+  background: rgba(24, 18, 58, 0.82);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  z-index: 3;
+}
+
+.birthday-panel h2 {
+  font-size: 1rem;
+  color: #e9d5ff;
+  margin-bottom: 12px;
+}
+
+.birthday-item {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.birthday-item:last-child {
+  border-bottom: 0;
+}
+
+.birthday-countdown {
+  color: #c4b5fd;
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+/* MYŚLI Z DZISIAJ */
+.floating-thoughts {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  min-height: 150px;
+  margin: 8px auto 18px;
+  overflow: hidden;
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.floating-thoughts h2 {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-size: 0.95rem;
+  color: #d8b4fe;
+  padding: 8px;
+}
+
+#hub-thought-bubbles {
+  position: absolute;
+  inset: 35px 0 0;
+}
+
+.today-thought-bubble {
+  position: absolute;
+  max-width: 180px;
+  padding: 10px 14px;
+  border-radius: 22px;
+  border: 1px solid rgba(255,255,255,0.45);
+  background: linear-gradient(
+    135deg,
+    rgba(192,132,252,0.45),
+    rgba(96,165,250,0.35)
+  );
+  color: white;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 18px rgba(0,0,0,0.2);
+  animation: thoughtFloat 5s ease-in-out infinite alternate;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@keyframes thoughtFloat {
+  from { transform: translateY(5px) rotate(-2deg); }
+  to { transform: translateY(-12px) rotate(2deg); }
+}
+
+/* UKŁAD NA WIĘKSZYCH EKRANACH */
+@media (min-width: 1000px) {
+  #hub-screen .hero-header,
+  #hub-screen .floating-thoughts,
+  #hub-screen #hub-clouds {
+    width: calc(100% - 250px);
+    max-width: 820px;
+    margin-left: 250px;
+    margin-right: 0;
+    align-self: flex-start;
+  }
+}
+
+/* TELEFONY */
+@media (max-width: 639px) {
+  .birthday-panel {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto 18px;
+  }
+
+  .floating-thoughts {
+    min-height: 135px;
+  }
+}
+
+/* --- HOME DESIGN FIX --- */
+
+.birthday-panel {
+  top: 245px;
+  left: 18px;
+  background: rgba(25, 19, 58, 0.94);
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+
+/* Przestrzeń na swobodnie odbijające się myśli */
+.floating-thoughts {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  height: 245px;
+  min-height: 245px;
+  margin: 12px auto 22px;
+  overflow: hidden;
+  border: 1px solid rgba(196, 181, 253, 0.16);
+  border-radius: 24px;
+  background: rgba(25, 19, 58, 0.22);
+  pointer-events: none;
+}
+
+.floating-thoughts h2 {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  color: #e9d5ff;
+  font-size: 1rem;
+  padding: 10px;
+}
+
+#hub-thought-bubbles {
+  position: absolute;
+  inset: 42px 10px 10px;
+  overflow: hidden;
+}
+
+.today-thought-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 145px;
+  min-height: 75px;
+  padding: 12px;
+  border-radius: 28px;
+  border: 1px solid rgba(255,255,255,0.5);
+  background: linear-gradient(
+    145deg,
+    rgba(167, 139, 250, 0.85),
+    rgba(96, 165, 250, 0.78)
+  );
+  color: white;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.25);
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+@media (max-width: 639px) {
+  .birthday-panel {
+    position: relative;
+    top: auto;
+    left: auto;
+    margin: 25px auto 18px;
+  }
+
+  .floating-thoughts {
+    height: 230px;
+    min-height: 230px;
   }
 }

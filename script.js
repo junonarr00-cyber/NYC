@@ -15,6 +15,14 @@ function getDefaultAppData() {
     thoughts: [],
     islands: [],
     achievements: [],
+    people: [],
+    peopleFields: [
+      { id: 'first-name', label: 'First Name' },
+      { id: 'last-name', label: 'Last Name' },
+      { id: 'relationship', label: 'Relationship' },
+      { id: 'birthday', label: 'Birthday' },
+      { id: 'notes', label: 'Notes' }
+    ],
     weightFeature: {
       removedPermanently: false,
       age: '',
@@ -39,6 +47,10 @@ function ensureAppSchema(data) {
     thoughts: Array.isArray(d.thoughts) ? d.thoughts : [],
     islands: Array.isArray(d.islands) ? d.islands : [],
     achievements: Array.isArray(d.achievements) ? d.achievements : [],
+    people: Array.isArray(d.people) ? d.people : [],
+    peopleFields: Array.isArray(d.peopleFields)
+      ? d.peopleFields.filter(function(f) { return f && f.id && f.label; }).map(function(f) { return { id: String(f.id), label: String(f.label) }; })
+      : def.peopleFields,
     weightFeature: {
       removedPermanently: Boolean(wf.removedPermanently),
       age: (wf.age !== undefined && wf.age !== null) ? String(wf.age) : '',
@@ -113,6 +125,15 @@ function importBackup(event) {
       saveAppData();
       updateTopBar();
       renderProfile();
+      renderPeople();
+      function deletePerson(personId) {
+  appData.people = appData.people.filter(function(person) {
+    return String(person.id) !== String(personId);
+  });
+
+  saveAppData();
+  renderPeople();
+}
       if (msgEl) {
         msgEl.className = 'feedback-msg success';
         msgEl.textContent = '✓ Backup restored!';
@@ -228,6 +249,8 @@ let calDate = new Date();
 let selectedCalDateStr = null;
 let activeIslandId = null;
 let activeGoalId = null;
+let editingPersonId = null;
+let personPhotoDraft = ['', ''];
 let weightDateMode = 'quick';
 let selectedWeightDateKey = formatDateKey(new Date());
 let selectedWeightDateTimeVal = formatDateTimeLocalValue(new Date());
@@ -272,6 +295,7 @@ function goHome() {
   stopBubbleAnimation();
   appData = loadAppData();
   updateTopBar();
+  renderHubExtras();
   showScreen('hub-screen');
 }
 
@@ -282,6 +306,9 @@ function openSection(section) {
   if (section === 'profile') {
     renderProfile();
     showScreen('profile-screen');
+  } else if (section === 'people') {
+    renderPeople();
+    showScreen('people-screen');
   } else if (section === 'weight') {
     if (appData.weightFeature.removedPermanently) {
       goHome();
@@ -329,8 +356,7 @@ function handleImageUpload(event, type) {
   reader.readAsDataURL(file);
 }
 
-function saveProfileDetails() {
-  const nameVal = document.getElementById('profile-name-input').value.trim();
+function saveProfileDetails() {  const nameVal = document.getElementById('profile-name-input').value.trim();
   appData.profile.name = nameVal || 'Explorer';
   appData.profile.pronouns = document.getElementById('profile-pronouns-input').value.trim();
   appData.profile.bio = document.getElementById('profile-bio-input').value.trim();
@@ -378,6 +404,338 @@ function renderProfile() {
   }
 }
 
+// --- PEOPLE ---
+function togglePeopleSettings() {
+  const panel = document.getElementById('people-settings');
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) renderPeopleFieldsSettings();
+}
+
+function renderPeopleFieldsSettings() {
+  const list = document.getElementById('people-fields-list');
+  if (!list) return;
+  list.innerHTML = '';
+  appData.peopleFields.forEach(function(field, index) {
+    const row = document.createElement('div');
+    row.className = 'people-field-row';
+    const input = document.createElement('input');
+    input.type = 'text'; input.maxLength = 40; input.value = field.label;
+    input.setAttribute('aria-label', 'Field name');
+    input.onchange = function() {
+      const label = input.value.trim();
+      if (label) { field.label = label; saveAppData(); renderPeople(); }
+      else input.value = field.label;
+    };
+    const up = document.createElement('button'); up.type = 'button'; up.className = 'secondary-btn'; up.textContent = '↑'; up.title = 'Move up'; up.disabled = index === 0;
+    up.onclick = function() { movePeopleField(index, -1); };
+    const down = document.createElement('button'); down.type = 'button'; down.className = 'secondary-btn'; down.textContent = '↓'; down.title = 'Move down'; down.disabled = index === appData.peopleFields.length - 1;
+    down.onclick = function() { movePeopleField(index, 1); };
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'danger-outline-btn field-delete'; del.textContent = '✕'; del.title = 'Remove field';
+    del.onclick = function() { removePeopleField(field.id); };
+    row.appendChild(input); row.appendChild(up); row.appendChild(down); row.appendChild(del); list.appendChild(row);
+  });
+}
+
+function addPeopleField() {
+  const input = document.getElementById('new-people-field-input');
+  const label = input.value.trim();
+  if (!label) return;
+  if (appData.peopleFields.some(function(f) { return f.label.toLowerCase() === label.toLowerCase(); })) {
+    input.value = ''; return;
+  }
+  appData.peopleFields.push({ id: 'field-' + Date.now(), label: label });
+  input.value = '';
+  saveAppData(); renderPeopleFieldsSettings();
+}
+
+function movePeopleField(index, direction) {
+  const next = index + direction;
+  if (next < 0 || next >= appData.peopleFields.length) return;
+  const fields = appData.peopleFields;
+  const temp = fields[index]; fields[index] = fields[next]; fields[next] = temp;
+  saveAppData(); renderPeopleFieldsSettings(); renderPeople();
+}
+
+function removePeopleField(fieldId) {
+  appData.peopleFields = appData.peopleFields.filter(function(f) { return f.id !== fieldId; });
+  appData.people.forEach(function(person) { if (person.values) delete person.values[fieldId]; });
+  saveAppData(); renderPeopleFieldsSettings(); renderPeople();
+}
+
+function showPersonForm(personId) {
+  editingPersonId = personId || null;
+  const form = document.getElementById('person-form');
+  const title = document.getElementById('person-form-title');
+  const existing = personId ? appData.people.find(function(p) { return String(p.id) === String(personId); }) : null;
+  if (personId && !existing) return;
+  personPhotoDraft = existing && Array.isArray(existing.photos) ? existing.photos.slice(0, 2) : ['', ''];
+  while (personPhotoDraft.length < 2) personPhotoDraft.push('');
+  title.textContent = existing ? 'Edit Person' : 'Add a Person';
+  renderPersonInputs(existing ? existing.values : {});
+  [0, 1].forEach(function(i) {
+    const preview = document.getElementById(i === 0 ? 'person-photo-one-preview' : 'person-photo-two-preview');
+    const input = document.getElementById(i === 0 ? 'person-photo-one' : 'person-photo-two');
+    preview.src = personPhotoDraft[i] || DEFAULT_AVATAR;
+    input.value = '';
+  });
+  document.getElementById('person-form-msg').textContent = '';
+  form.hidden = false;
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderPersonInputs(values) {
+  const wrap = document.getElementById('person-fields');
+  wrap.innerHTML = '';
+  appData.peopleFields.forEach(function(field, index) {
+    const holder = document.createElement('div');
+    holder.className = 'person-field' + (/notes|description|about/i.test(field.label) ? ' full-width' : '');
+    const label = document.createElement('label'); label.className = 'field-label'; label.textContent = field.label;
+    const input = /birthday|date/i.test(field.label) ? document.createElement('input') : (/notes|description|about/i.test(field.label) ? document.createElement('textarea') : document.createElement('input'));
+    input.type = input.tagName === 'INPUT' ? (/birthday|date/i.test(field.label) ? 'date' : 'text') : undefined;
+    input.dataset.fieldId = field.id; input.value = values && values[field.id] ? values[field.id] : '';
+    input.placeholder = field.label + '...';
+    label.appendChild(document.createElement('span'));
+    holder.appendChild(label); holder.appendChild(input); wrap.appendChild(holder);
+  });
+}
+
+function previewPersonPhoto(event, index) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!file.type || file.type.indexOf('image/') !== 0) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const max = 900; const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      personPhotoDraft[index] = canvas.toDataURL('image/jpeg', 0.82);
+      document.getElementById(index === 0 ? 'person-photo-one-preview' : 'person-photo-two-preview').src = personPhotoDraft[index];
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function cancelPersonForm() {
+  document.getElementById('person-form').hidden = true;
+  editingPersonId = null; personPhotoDraft = ['', ''];
+}
+
+function savePerson(event) {
+  event.preventDefault();
+  const msg = document.getElementById('person-form-msg');
+  if (!personPhotoDraft[0] || !personPhotoDraft[1]) {
+    msg.className = 'feedback-msg error'; msg.textContent = 'Please add both photos before saving.'; return;
+  }
+  const values = {};
+  document.querySelectorAll('#person-fields [data-field-id]').forEach(function(input) {
+    values[input.dataset.fieldId] = input.value.trim();
+  });
+  const hasContent = Object.keys(values).some(function(key) { return values[key]; });
+  if (!hasContent) { msg.className = 'feedback-msg error'; msg.textContent = 'Please fill in at least one field.'; return; }
+  const existing = editingPersonId ? appData.people.find(function(p) { return String(p.id) === String(editingPersonId); }) : null;
+  if (existing) { existing.values = values; existing.photos = personPhotoDraft.slice(0, 2); }
+  else appData.people.unshift({ id: Date.now(), values: values, photos: personPhotoDraft.slice(0, 2) });
+  saveAppData();
+cancelPersonForm();
+renderPeople();
+renderBirthdayPanel();
+}
+
+
+function renderPeople() {
+  const list = document.getElementById('people-list');
+  if (!list) return;
+
+  list.innerHTML = '';
+
+  if (!appData.people.length) {
+    const empty = document.createElement('p');
+    empty.className = 'people-empty';
+    empty.textContent = 'No people added yet. Create your first person to get started.';
+    list.appendChild(empty);
+    return;
+  }
+
+  appData.people.forEach(function(person) {
+    const card = document.createElement('article');
+    card.className = 'person-card';
+
+    const photos = document.createElement('div');
+    photos.className = 'person-card-photos';
+
+    [0, 1].forEach(function(i) {
+      const img = document.createElement('img');
+      img.src = (person.photos && person.photos[i]) || DEFAULT_AVATAR;
+      img.alt = 'Photo ' + (i + 1);
+      photos.appendChild(img);
+    });
+
+    card.appendChild(photos);
+
+    const first = appData.peopleFields.find(function(f) {
+      return /^first\s*name$/i.test(f.label);
+    }) || appData.peopleFields.find(function(f) {
+      return /^name$/i.test(f.label);
+    });
+
+    const second = appData.peopleFields.find(function(f) {
+      return /^(last\s*name|surname)$/i.test(f.label);
+    });
+
+    const birthdayField = appData.peopleFields.find(function(f) {
+      return /^(birthday|date of birth|birth date)$/i.test(f.label);
+    });
+
+    const name = [
+      first && person.values[first.id],
+      second && person.values[second.id]
+    ].filter(Boolean).join(' ') || 'Unnamed Person';
+
+    const heading = document.createElement('h3');
+    heading.textContent = name;
+    card.appendChild(heading);
+
+    const details = document.createElement('div');
+    details.className = 'person-card-fields';
+
+    appData.peopleFields.forEach(function(field) {
+      const value = person.values && person.values[field.id];
+
+      if (!value || field === first || field === second) return;
+
+      const line = document.createElement('p');
+      line.className = 'person-card-field';
+
+      const strong = document.createElement('strong');
+      strong.textContent = field.label + ': ';
+      line.appendChild(strong);
+
+      // Formatowanie daty urodzenia
+      if (field === birthdayField) {
+        const parts = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+        if (parts) {
+          const year = Number(parts[1]);
+          const month = Number(parts[2]);
+          const day = Number(parts[3]);
+
+          const birthDate = new Date(year, month - 1, day);
+          const validDate =
+            birthDate.getFullYear() === year &&
+            birthDate.getMonth() === month - 1 &&
+            birthDate.getDate() === day;
+
+          if (validDate) {
+            line.appendChild(
+              document.createTextNode(
+                String(day).padStart(2, '0') + '-' +
+                String(month).padStart(2, '0') + '-' +
+                year
+              )
+            );
+
+            details.appendChild(line);
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            let age = today.getFullYear() - year;
+
+            const birthdayThisYear = new Date(
+              today.getFullYear(),
+              month - 1,
+              day
+            );
+
+            if (today < birthdayThisYear) {
+              age--;
+            }
+
+            let nextBirthday = birthdayThisYear;
+
+            if (today > birthdayThisYear) {
+              nextBirthday = new Date(
+                today.getFullYear() + 1,
+                month - 1,
+                day
+              );
+            }
+
+            const daysUntil = Math.round(
+              (nextBirthday - today) / (1000 * 60 * 60 * 24)
+            );
+
+            const ageLine = document.createElement('p');
+            ageLine.className = 'person-card-field';
+            ageLine.textContent = 'Age: ' + age + ' years old';
+            details.appendChild(ageLine);
+
+            const birthdayLine = document.createElement('p');
+            birthdayLine.className = 'person-card-field';
+
+            if (daysUntil === 0) {
+              birthdayLine.textContent =
+                '🎂 Birthday today! Turning ' + (age + 1) + '!';
+            } else {
+              birthdayLine.textContent =
+                '🎉 Next birthday in ' + daysUntil + ' days';
+            }
+
+            details.appendChild(birthdayLine);
+            return;
+          }
+        }
+      }
+
+      line.appendChild(document.createTextNode(value));
+      details.appendChild(line);
+    });
+
+    card.appendChild(details);
+
+    const actions = document.createElement('div');
+    actions.className = 'person-card-actions';
+
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'secondary-btn';
+    edit.textContent = 'Edit';
+    edit.onclick = function() {
+      showPersonForm(person.id);
+    };
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'danger-outline-btn';
+    del.textContent = 'Delete';
+    del.onclick = function() {
+      deletePerson(person.id);
+    };
+
+    actions.appendChild(edit);
+    actions.appendChild(del);
+    card.appendChild(actions);
+
+    list.appendChild(card);
+  });
+}
+
+function deletePerson(personId) {
+  const confirmed = confirm('Are you sure you want to delete this person?');
+  if (!confirmed) return;
+
+  appData.people = appData.people.filter(function(person) {
+    return String(person.id) !== String(personId);
+  });
+
+  saveAppData();
+  renderPeople();
+}
 // --- WEIGHT & BMI WITH AGE + QUICK DATE & EXACT DATE+TIME + CHART ---
 function setQuickWeightDate(dayOffset) {
   weightDateMode = 'quick';
@@ -502,8 +860,7 @@ function restoreWeightSection() {
 
 function getBmiEvaluation(bmi, ageNum) {
   const isYouth = !isNaN(ageNum) && ageNum >= 4 && ageNum < 18;
-  let shift = 0;
-  if (isYouth) {
+  let shift = 0;  if (isYouth) {
     if (ageNum < 10) shift = -2.2;
     else if (ageNum < 13) shift = -1.5;
     else if (ageNum < 16) shift = -0.8;
@@ -738,7 +1095,8 @@ function addThought() {
 
   input.value = '';
   saveAppData();
-  renderThoughts();
+renderThoughts();
+renderFloatingThoughts();
 }
 
 function deleteThought(id) {
@@ -851,9 +1209,7 @@ function createIsland() {
     id: Date.now(),
     name: name,
     goals: []
-  });
-
-  input.value = '';
+  });  input.value = '';
   saveAppData();
   renderIslands();
 }
@@ -1088,6 +1444,215 @@ function renderAchievements() {
     );
   }).join('');
 }
+// --- COSMIC MIND: HUB BIRTHDAYS ---
+function renderBirthdayPanel() {
+  const list = document.getElementById('hub-birthday-list');
+  if (!list) return;
+
+  list.innerHTML = '';
+
+  const birthdayField = appData.peopleFields.find(function(f) {
+    return f.id === 'birthday' ||
+      /^(birthday|date of birth|birth date)$/i.test(f.label);
+  });
+
+  if (!birthdayField) {
+    list.textContent = 'Add a Birthday field in People.';
+    return;
+  }
+
+  const firstField = appData.peopleFields.find(function(f) {
+    return /^first\s*name$/i.test(f.label);
+  });
+  const lastField = appData.peopleFields.find(function(f) {
+    return /^(last\s*name|surname)$/i.test(f.label);
+  });
+  const nameField = appData.peopleFields.find(function(f) {
+    return /^name$/i.test(f.label);
+  });
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const upcoming = appData.people.map(function(person) {
+    const value = person.values && person.values[birthdayField.id];
+    const parts = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!parts) return null;
+
+    const month = Number(parts[2]);
+    const day = Number(parts[3]);
+
+    let next = new Date(today.getFullYear(), month - 1, day);
+
+    if (next < today) {
+      next = new Date(today.getFullYear() + 1, month - 1, day);
+    }
+
+    const days = Math.round((next - today) / 86400000);
+
+    const name = [
+      firstField && person.values[firstField.id],
+      lastField && person.values[lastField.id]
+    ].filter(Boolean).join(' ') ||
+      (nameField && person.values[nameField.id]) ||
+      'Someone special';
+
+    return { name: name, days: days, date: next };
+  }).filter(Boolean).sort(function(a, b) {
+    return a.days - b.days;
+  }).slice(0, 2);
+
+  if (!upcoming.length) {
+    list.textContent = 'No birthdays added yet.';
+    return;
+  }
+
+  upcoming.forEach(function(item) {
+    const card = document.createElement('div');
+    card.className = 'birthday-item';
+
+    const name = document.createElement('strong');
+    name.textContent = '🎂 ' + item.name;
+
+    const date = document.createElement('p');
+    date.textContent = item.date.toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long'
+    });
+
+    const countdown = document.createElement('p');
+    countdown.className = 'birthday-countdown';
+    countdown.textContent = item.days === 0
+      ? '🎉 Today!'
+      : 'In ' + item.days + ' days';
+
+    card.appendChild(name);
+    card.appendChild(date);
+    card.appendChild(countdown);
+    list.appendChild(card);
+  });
+}
+
+
+// --- TODAY'S FLOATING THOUGHTS ---
+
+let thoughtAnimationFrameId = null;
+
+function renderFloatingThoughts() {
+  const container = document.getElementById('hub-thought-bubbles');
+  if (!container) return;
+
+  // Zatrzymaj poprzednią animację
+  if (thoughtAnimationFrameId !== null) {
+    cancelAnimationFrame(thoughtAnimationFrameId);
+    thoughtAnimationFrameId = null;
+  }
+
+  container.innerHTML = '';
+
+  const todayKey = formatDateKey(new Date());
+
+  const todaysThoughts = (appData.thoughts || []).filter(function(t) {
+    return t.dateKey === todayKey;
+  });
+
+  if (!todaysThoughts.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'Your thoughts will float here ✨';
+    empty.style.textAlign = 'center';
+    empty.style.color = '#d8b4fe';
+    container.appendChild(empty);
+    return;
+  }
+
+  const movingThoughts = [];
+
+  todaysThoughts.forEach(function(thought) {
+    const bubble = document.createElement('button');
+    bubble.type = 'button';
+    bubble.className = 'today-thought-bubble';
+
+    const thoughtText = String(thought.text || '');
+
+    bubble.textContent = thoughtText.length > 65
+      ? thoughtText.slice(0, 62) + '...'
+      : thoughtText;
+
+    bubble.title = 'Click to read the whole thought';
+
+    bubble.addEventListener('click', function() {
+      alert(thoughtText);
+    });
+
+    container.appendChild(bubble);
+
+    movingThoughts.push({
+      el: bubble,
+      x: 0,
+      y: 0,
+      vx: (Math.random() > 0.5 ? 1 : -1) * (0.6 + Math.random() * 0.5),
+      vy: (Math.random() > 0.5 ? 1 : -1) * (0.6 + Math.random() * 0.5),
+      w: 0,
+      h: 0
+    });
+  });
+
+  // Ustaw pozycje dopiero po wyświetleniu bąbelków
+  movingThoughts.forEach(function(b, index) {
+    b.w = b.el.offsetWidth;
+    b.h = b.el.offsetHeight;
+
+    const maxX = Math.max(0, container.clientWidth - b.w);
+    const maxY = Math.max(0, container.clientHeight - b.h);
+
+    b.x = Math.random() * maxX;
+    b.y = Math.random() * maxY;
+
+    b.el.style.transform =
+      'translate(' + b.x + 'px, ' + b.y + 'px)';
+  });
+
+  function animateThoughts() {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+
+    movingThoughts.forEach(function(b) {
+      const maxX = Math.max(0, width - b.w);
+      const maxY = Math.max(0, height - b.h);
+
+      b.x += b.vx;
+      b.y += b.vy;
+
+      if (b.x <= 0 || b.x >= maxX) {
+        b.vx *= -1;
+        b.x = Math.max(0, Math.min(b.x, maxX));
+      }
+
+      if (b.y <= 0 || b.y >= maxY) {
+        b.vy *= -1;
+        b.y = Math.max(0, Math.min(b.y, maxY));
+      }
+
+      b.el.style.transform =
+        'translate(' + b.x + 'px, ' + b.y + 'px)';
+    });
+
+    thoughtAnimationFrameId =
+      requestAnimationFrame(animateThoughts);
+  }
+
+  thoughtAnimationFrameId =
+    requestAnimationFrame(animateThoughts);
+}
+
+
+// --- HOME EXTRAS ---
+
+function renderHubExtras() {
+  renderBirthdayPanel();
+  renderFloatingThoughts();
+}
 
 // --- SAFE HTML ESCAPE ---
 function escapeHtml(str) {
@@ -1099,6 +1664,12 @@ function escapeHtml(str) {
 // --- EXPOSE HANDLERS ---
 window.openSection = openSection;
 window.goHome = goHome;
+window.togglePeopleSettings = togglePeopleSettings;
+window.addPeopleField = addPeopleField;
+window.showPersonForm = showPersonForm;
+window.previewPersonPhoto = previewPersonPhoto;
+window.savePerson = savePerson;
+window.cancelPersonForm = cancelPersonForm;
 window.handleImageUpload = handleImageUpload;
 window.saveProfileDetails = saveProfileDetails;
 window.exportBackup = exportBackup;
@@ -1123,7 +1694,7 @@ window.openBubbleModal = openBubbleModal;
 window.closeBubbleModal = closeBubbleModal;
 window.completeCurrentGoal = completeCurrentGoal;
 window.deleteCurrentGoal = deleteCurrentGoal;
-
+window.deletePerson = deletePerson;
 // --- INITIALIZE ---
 initStars();
 updateTopBar();

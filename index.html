@@ -3,7 +3,7 @@
 
   <head>
     <meta charset="UTF-8">
-    <title>Untitled</title>
+    <title>NYC</title>
     <link rel="stylesheet" href="./style.css">
 
   </head>
@@ -54,6 +54,12 @@
       <span class="icon">🏆</span>
       <h2>Achievements</h2>
       <p>Completed milestones</p>
+    </div>
+
+    <div class="cloud-bubble" onclick="openSection('people')">
+      <span class="icon">👥</span>
+      <h2>People</h2>
+      <p>Keep your people close</p>
     </div>
 
     <div id="weight-cloud" class="cloud-bubble" onclick="openSection('weight')">
@@ -128,6 +134,59 @@
         <button type="button" class="secondary-btn" onclick="restoreWeightSection()">Restore Weight Option</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- PEOPLE SECTION -->
+<div id="people-screen" class="screen">
+  <button class="back-btn" onclick="goHome()">← Back to Clouds</button>
+  <div class="cosmic-box wide-box people-box">
+    <div class="section-head-row">
+      <div>
+        <h2>👥 People</h2>
+        <p class="subtitle people-subtitle">A little space for the people in your universe.</p>
+      </div>
+      <div class="people-toolbar">
+        <button type="button" class="secondary-btn" onclick="togglePeopleSettings()">⚙️ Settings</button>
+        <button type="button" class="primary-btn" onclick="showPersonForm()">＋ Add Person</button>
+      </div>
+    </div>
+
+    <div id="people-settings" class="sub-card people-settings" hidden>
+      <h3>⚙️ People Settings</h3>
+      <p class="sub-desc">Customize the fields shown when you add or edit a person.</p>
+      <div id="people-fields-list" class="people-fields-list"></div>
+      <div class="people-add-field-row">
+        <input type="text" id="new-people-field-input" placeholder="New field name..." maxlength="40">
+        <button type="button" class="secondary-btn" onclick="addPeopleField()">Add Field</button>
+      </div>
+      <p class="people-hint">You can rename, remove, or reorder fields. Photos are always kept as two separate slots.</p>
+    </div>
+
+    <form id="person-form" class="sub-card person-form" onsubmit="savePerson(event)" hidden>
+      <h3 id="person-form-title">Add a Person</h3>
+      <div id="person-fields" class="person-fields"></div>
+      <div class="person-photos-grid">
+        <div class="person-photo-field">
+          <label class="field-label" for="person-photo-one">Photo 1</label>
+          <img id="person-photo-one-preview" class="person-photo-preview" alt="First photo preview">
+          <input type="file" id="person-photo-one" accept="image/*" onchange="previewPersonPhoto(event, 0)">
+        </div>
+        <div class="person-photo-field">
+          <label class="field-label" for="person-photo-two">Photo 2</label>
+          <img id="person-photo-two-preview" class="person-photo-preview" alt="Second photo preview">
+          <input type="file" id="person-photo-two" accept="image/*" onchange="previewPersonPhoto(event, 1)">
+        </div>
+      </div>
+      <p class="people-hint">Add exactly two photos. You can keep an existing photo when editing.</p>
+      <div class="row-actions">
+        <button type="submit" class="primary-btn">Save Person</button>
+        <button type="button" class="secondary-btn" onclick="cancelPersonForm()">Cancel</button>
+      </div>
+      <p id="person-form-msg" class="feedback-msg"></p>
+    </form>
+
+    <div id="people-list" class="people-grid"></div>
   </div>
 </div>
 
@@ -314,7 +373,7 @@
     <div id="achievements-list" class="achievements-list"></div>
   </div>
 </div>
-    <script  src="./script.js"></script>
+    <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'></script><script  src="./script.js"></script>
 
   </body>
   
